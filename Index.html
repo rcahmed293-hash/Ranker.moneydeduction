@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ATM Deduction Mode</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans antialiased">
+  <div class="max-w-md mx-auto p-6 min-h-screen">
+    
+    <h1 class="text-3xl font-extrabold text-center mb-6 text-slate-900 tracking-tight">ATM Tracker</h1>
+
+    <div class="bg-white rounded-3xl p-6 shadow-xl shadow-slate-200 mb-6 border border-slate-100">
+      <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Current Balance</p>
+      <h2 id="balance" class="text-4xl font-black text-slate-900">₵0</h2>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-4">
+      <h3 class="text-sm font-semibold mb-3 text-slate-600">Initial Setup</h3>
+      <input id="setTotal" type="number" placeholder="Enter starting total" 
+        class="w-full border border-slate-200 rounded-xl p-3 mb-2 focus:ring-2 focus:ring-black outline-none transition-all" />
+      <button onclick="setBalance()" 
+        class="w-full bg-slate-900 hover:bg-black text-white font-bold p-3 rounded-xl transition-colors">
+        Set Starting Balance
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-6">
+      <h3 class="text-sm font-semibold mb-3 text-slate-600">Log Transaction</h3>
+      <input id="deductName" type="text" placeholder="Expense description (e.g. Groceries)" 
+        class="w-full border border-slate-200 rounded-xl p-3 mb-2 focus:ring-2 focus:ring-red-500 outline-none transition-all" />
+      <input id="deductAmount" type="number" placeholder="Amount (₵)" 
+        class="w-full border border-slate-200 rounded-xl p-3 mb-2 focus:ring-2 focus:ring-red-500 outline-none transition-all" />
+      <button onclick="deductMoney()" 
+        class="w-full bg-red-500 hover:bg-red-600 text-white font-bold p-3 rounded-xl transition-colors">
+        Deduct Funds
+      </button>
+    </div>
+
+    <div class="mb-10">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-slate-800 text-lg">Transaction History</h3>
+        <button onclick="resetAll()" class="text-xs font-bold text-red-400 hover:text-red-600 uppercase tracking-tighter transition-colors">
+          Reset All Data
+        </button>
+      </div>
+      <ul id="history" class="space-y-3"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Initialize data from LocalStorage
+    let balance = parseFloat(localStorage.getItem('balance')) || 0;
+    let history = [];
+    try {
+      history = JSON.parse(localStorage.getItem('history')) || [];
+    } catch (e) {
+      history = [];
+    }
+
+    function saveData() {
+      localStorage.setItem('balance', balance);
+      localStorage.setItem('history', JSON.stringify(history));
+    }
+
+    function updateDisplay() {
+      document.getElementById('balance').innerText = `₵${balance.toLocaleString()}`;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history');
+      list.innerHTML = '';
+
+      if (history.length === 0) {
+        list.innerHTML = `<li class="text-center text-slate-400 py-4 text-sm italic">No transactions yet</li>`;
+        return;
+      }
+
+      history.forEach(item => {
+        const li = document.createElement('li');
+        li.className = "bg-white p-4 rounded-xl flex justify-between items-center border border-slate-100 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300";
+        li.innerHTML = `
+          <span class="font-medium text-slate-700">${item.name}</span>
+          <span class="font-bold text-red-500">-₵${item.amount.toLocaleString()}</span>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function setBalance() {
+      const input = document.getElementById('setTotal');
+      const value = parseFloat(input.value);
+
+      if (!isNaN(value) && value >= 0) {
+        balance = value;
+        saveData();
+        updateDisplay();
+        input.value = ''; // Clear input
+      } else {
+        alert("Please enter a valid positive number");
+      }
+    }
+
+    function deductMoney() {
+      const nameInput = document.getElementById('deductName');
+      const amountInput = document.getElementById('deductAmount');
+      const name = nameInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+
+      if (!name || isNaN(amount) || amount <= 0) {
+        alert('Please enter a description and a valid amount');
+        return;
+      }
+
+      if (amount > balance) {
+        alert('Insufficient balance!');
+        return;
+      }
+
+      balance -= amount;
+      history.unshift({ name, amount });
+
+      saveData();
+      updateDisplay();
+      renderHistory();
+
+      nameInput.value = '';
+      amountInput.value = '';
+    }
+
+    // NEW: Reset Function
+    function resetAll() {
+      if (confirm("Are you sure you want to delete all history and reset the balance to zero?")) {
+        balance = 0;
+        history = [];
+        localStorage.clear();
+        updateDisplay();
+        renderHistory();
+      }
+    }
+
+    // Initial load
+    updateDisplay();
+    renderHistory();
+  </script>
+</body>
+</html>
